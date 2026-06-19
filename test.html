@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>React Test</title>
+<link rel="icon" href="data:,">
+</head>
+<body>
+<div id="root"></div>
+
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const {useState, useEffect} = React;
+
+function App() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/cards')
+      .then(r => r.json())
+      .then(d => setData(d))
+      .catch(e => setError(e.message));
+  }, []);
+
+  if (error) return <div style={{color:'red',padding:40}}>
+    <h2>Error loading /api/cards</h2>
+    <pre>{error}</pre>
+  </div>;
+
+  if (!data) return <div style={{padding:40}}>Loading cards via /api/cards...</div>;
+
+  return <div style={{padding:40}}>
+    <h2>Success! {data.length} categories loaded</h2>
+    <ul>
+      {data.map(cat => (
+        <li key={cat.id}>
+          <strong>{cat.title}</strong> — {cat.cards.length} cards
+        </li>
+      ))}
+    </ul>
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DaVinci Resolve — Cinematic Learning Lab</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F5F0EB;--ink:#1A1A1A;--ink-dim:#6B6B6B;--ink-faint:#B0B0B0;--accent:#2563EB;--border:#E5E0DA;--surface:#FFFFFF;--shadow:0 1px 3px rgba(0,0,0,.04);--nav-h:64px}
+[data-theme=dark]{--paper:#0D0D0D;--ink:#F0F0F0;--ink-dim:#999;--ink-faint:#555;--accent:#3B82F6;--border:#2A2A2A;--surface:#1A1A1A;--shadow:0 1px 3px rgba(0,0,0,.3)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:'Inter',system-ui,sans-serif;overflow-x:hidden;transition:background .3s,color .3s}
+#bg-canvas{position:fixed;inset:0;pointer-events:none;z-index:0}
+#root{position:relative;z-index:1}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border)}
+
+/* Navbar */
+.topnav{position:fixed;top:0;left:0;right:0;height:var(--nav-h);z-index:100;background:var(--paper);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 40px;transition:background .3s,border-color .3s}
+.nav-logo{font-size:15px;font-weight:700;letter-spacing:.02em;color:var(--ink);margin-right:48px;flex-shrink:0;user-select:none}
+.nav-links{display:flex;flex:1;overflow:hidden}
+.nav-link{font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);padding:8px 12px;cursor:pointer;background:none;border:none;font-family:inherit;transition:color .2s;white-space:nowrap}
+.nav-link:hover,.nav-link.active{color:var(--ink)}
+.nav-right{display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0}
+.nav-btn{width:34px;height:34px;border:1px solid var(--border);background:transparent;color:var(--ink-dim);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:color .2s,border-color .2s;font-family:inherit}
+.nav-btn:hover{color:var(--ink);border-color:var(--ink-faint)}
+
+/* Search */
+.search-overlay{position:fixed;top:var(--nav-h);left:0;right:0;background:var(--surface);border-bottom:1px solid var(--border);padding:20px 40px 24px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.06)}
+.search-input{width:100%;max-width:640px;border:none;border-bottom:2px solid var(--ink);background:transparent;color:var(--ink);font-size:22px;font-family:'Inter',sans-serif;font-weight:300;padding:6px 0;outline:none}
+.search-input::placeholder{color:var(--ink-faint)}
+.search-results{max-height:300px;overflow-y:auto;margin-top:16px}
+.s-item{padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.s-item:hover .s-title{color:var(--accent)}
+.s-title{font-size:14px;font-weight:500;color:var(--ink);transition:color .2s}
+.s-cat{font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.08em}
+
+/* Hero */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--nav-h) + 60px) 80px 80px;position:relative;overflow:hidden}
+.hero-eyebrow{font-size:11px;font-weight:500;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:24px}
+.hero-h1{font-size:clamp(4rem,10vw,9rem);font-weight:900;line-height:.95;letter-spacing:-.03em;color:var(--ink);margin-bottom:32px}
+.hero-tagline{font-size:1.1rem;font-weight:400;letter-spacing:.3em;color:var(--ink-faint);text-transform:uppercase;margin-bottom:48px}
+.hero-rule{width:40%;height:1px;background:var(--border);margin-bottom:48px}
+.hero-desc{font-size:16px;line-height:1.8;color:var(--ink-dim);max-width:500px}
+
+/* Category */
+.cat-section{padding:160px 80px 80px;position:relative}
+.section-eyebrow{font-size:11px;font-weight:500;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:16px}
+.cat-grid{display:grid;grid-template-columns:260px 1fr;gap:80px;align-items:start;margin-top:48px}
+.cat-sticky{position:sticky;top:calc(var(--nav-h) + 40px)}
+.cat-letter{font-size:7rem;font-weight:900;line-height:1;letter-spacing:-.04em;color:var(--border);margin-bottom:12px}
+.cat-title-text{font-size:1.3rem;font-weight:700;margin-bottom:12px;color:var(--ink)}
+.cat-desc-text{font-size:14px;line-height:1.7;color:var(--ink-dim)}
+.cat-icon{font-size:28px;margin-bottom:12px}
+.cards-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--border)}
+
+/* Card */
+.card{background:var(--surface);padding:40px;cursor:pointer;border:2px solid transparent;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.card-title{font-size:18px;font-weight:700;line-height:1.35;color:var(--ink)}
+.card-title-right{display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:12px;margin-top:2px}
+.chevron{color:var(--ink-faint);transition:transform .3s;font-size:11px}
+.chevron.open{transform:rotate(180deg)}
+.card-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.tag{font-size:10px;padding:2px 8px;border:1px solid var(--border);color:var(--ink-dim);letter-spacing:.03em}
+.lvl{font-size:10px;padding:2px 8px;border:1px solid var(--border);color:var(--ink-faint);letter-spacing:.05em;text-transform:uppercase}
+.lvl-new{color:var(--lvl-new-color);border-color:var(--lvl-new-border)}
+.card-body{max-height:0;overflow:hidden;transition:max-height .5s cubic-bezier(.25,.1,.25,1)}
+.card-body.open{max-height:2000px}
+.card-content{font-size:14px;line-height:1.9;color:var(--ink-dim);padding-top:20px;border-top:1px solid var(--border);white-space:pre-line}
+
+/* Source links */
+.src-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.src-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim);border:1px solid var(--border);background:transparent;cursor:pointer;text-decoration:none;transition:color .2s,border-color .2s;font-family:inherit}
+.src-btn:hover{color:var(--ink);border-color:var(--ink-faint)}
+.src-btn.bili:hover{color:#FB7299;border-color:#FB729960}
+.src-btn.yt:hover{color:#FF4444;border-color:#FF444460}
+.src-btn.gh:hover{color:var(--ink);border-color:var(--ink-faint)}
+
+/* AI Pipeline */
+.pipeline-section{padding:160px 80px;background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.section-h2{font-size:clamp(2rem,5vw,4rem);font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+.pipeline-nodes{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);margin:64px 0 0}
+.pnode{background:var(--surface);padding:48px 36px;cursor:pointer;transition:background .2s;border-bottom:3px solid transparent}
+.pnode:hover,.pnode.active{border-bottom-color:var(--accent)}
+.pnode.active{background:var(--paper)}
+.pnode-num{font-size:10px;font-weight:600;letter-spacing:.2em;color:var(--ink-faint);margin-bottom:20px;text-transform:uppercase}
+.pnode-name{font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--ink);margin-bottom:8px}
+.pnode-role{font-size:13px;color:var(--ink-dim)}
+.pipeline-detail{padding:40px;border:1px solid var(--border);margin-top:1px;background:var(--paper)}
+.detail-name{font-size:18px;font-weight:700;color:var(--ink);margin-bottom:8px}
+.detail-desc{font-size:14px;line-height:1.8;color:var(--ink-dim)}
+.pipeline-visuals{display:grid;grid-template-columns:200px 1fr;gap:48px;margin-top:64px;align-items:start}
+.color-wheel{width:160px;height:160px;border-radius:50%;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);position:relative;border:1px solid var(--border)}
+.color-wheel::after{content:'';position:absolute;top:50%;left:50%;width:50px;height:50px;transform:translate(-50%,-50%);background:var(--surface);border-radius:50%;border:1px solid var(--border)}
+.node-tree-box{padding:24px;border:1px solid var(--border);background:var(--surface)}
+.nt-label{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:16px}
+.nrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.nrow:last-child{border-bottom:none}
+.ndot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.nlabel{font-size:12px;color:var(--ink-dim)}
+
+/* Practice */
+.practice-section{padding:160px 80px 80px}
+.practice-title{margin-bottom:24px}
+.practice-desc{color:var(--ink-dim);font-size:14px;max-width:600px;margin-bottom:48px}
+.practice-sub-desc{font-size:12px;color:var(--ink-faint)}
+.section-subhead{font-size:18px;font-weight:700;margin-bottom:20px;color:var(--ink)}
+.mat-tag-lower{text-transform:lowercase}
+.loading-block{padding:200px 80px;text-align:center;color:var(--ink-dim);margin-top:64px}
+.loading-icon{font-size:32px;margin-bottom:16px}
+.mats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1px;background:var(--border)}
+.mat-card{background:var(--surface);padding:24px}
+.mat-name{font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:8px}
+.mat-meta{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.mat-tag{font-size:10px;padding:2px 8px;border:1px solid var(--border);color:var(--ink-faint);letter-spacing:.06em}
+.mat-actions{display:flex;gap:8px}
+.mat-btn{flex:1;padding:8px 4px;text-align:center;border:1px solid var(--border);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim);text-decoration:none;transition:color .2s,border-color .2s;background:none;font-family:inherit;cursor:pointer}
+.mat-btn:hover{color:var(--ink);border-color:var(--ink-faint)}
+.wf-bar{display:flex;align-items:center;gap:16px;padding:24px 32px;border:1px solid var(--border);flex-wrap:wrap;margin-top:48px;background:var(--surface)}
+.wf-label{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-faint);flex-shrink:0}
+.wf-step{font-size:13px;color:var(--ink-dim)}
+.wf-arr{color:var(--ink-faint);font-size:16px}
+
+/* Reveal */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+.reveal.visible{opacity:1;transform:none}
+
+/* Footer */
+.footer{padding:40px 80px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.footer-text{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint)}
+.footer-count{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint)}
+
+/* Responsive */
+@media(max-width:1024px){.cat-grid{grid-template-columns:1fr}.cat-sticky{position:static}.pipeline-nodes{grid-template-columns:1fr}.pipeline-visuals{grid-template-columns:1fr}}
+@media(max-width:768px){.hero{padding:calc(var(--nav-h) + 20px) 24px 60px}.hero-h1{font-size:3.5rem}.cat-section,.practice-section,.pipeline-section{padding:80px 24px 60px}.cards-grid{grid-template-columns:1fr}.nav-links{display:none}.footer{padding:24px;flex-direction:column;gap:8px;text-align:center}}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<nav class="topnav" id="topnav">
+  <span class="nav-logo">D·LAB</span>
+  <div class="nav-links" id="navLinks">
+    <button class="nav-link active" data-target="hero">Home</button>
+    <button class="nav-link" data-target="cat-edit">Edit</button>
+    <button class="nav-link" data-target="cat-color">Color</button>
+    <button class="nav-link" data-target="cat-audio">Audio</button>
+    <button class="nav-link" data-target="cat-media">Media</button>
+    <button class="nav-link" data-target="cat-fusion">Fusion</button>
+    <button class="nav-link" data-target="cat-ai">AI</button>
+    <button class="nav-link" data-target="pipeline">Pipeline</button>
+    <button class="nav-link" data-target="practice">Practice</button>
+  </div>
+  <div class="nav-right">
+    <button class="nav-btn" id="searchToggle" title="Search">&#x2315;</button>
+    <button class="nav-btn" id="themeToggle" title="Toggle theme">&#x2600;</button>
+  </div>
+</nav>
+<div id="root"></div>
+
+<script crossorigin src="vendor/react.min.js"></script>
+<script crossorigin src="vendor/react-dom.min.js"></script>
+<script crossorigin src="vendor/babel.min.js"></script>
+<script>
+// Diagnostic: check if all libs loaded
+(function(){
+  var errors = [];
+  if (typeof React === 'undefined') errors.push('❌ React not loaded');
+  if (typeof ReactDOM === 'undefined') errors.push('❌ ReactDOM not loaded');
+  if (typeof Babel === 'undefined') errors.push('❌ Babel not loaded');
+  if (errors.length > 0) {
+    document.getElementById('root').innerHTML = '<div style="padding:40px;color:#e00;font-family:monospace;"><h2>CDN Load Failed</h2>'+errors.map(function(e){return '<p>'+e+'</p>'}).join('')+'<p>Check network / unpkg.com</p></div>';
+  } else {
+    console.log('✅ React %s, ReactDOM %s, Babel %s', React.version, ReactDOM.version, Babel.version);
+  }
+})();
+</script>
+<script>
+(function(){
+  var s=localStorage.getItem('davinci-theme-v2')||'light';
+  document.documentElement.setAttribute('data-theme',s);
+  window.__currentTheme=s;
+  var t=document.getElementById('themeToggle');
+  if(t) t.innerHTML=s==='dark'?'&#x2600;':'&#x1F319;';
+})();
+</script>
+
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback,useMemo}=React;
+
+/* ── Background canvas: organic flowing lines ── */
+function initCanvas(){
+  const cv=document.getElementById('bg-canvas');
+  if(!cv)return;
+  if(cv._raf)cancelAnimationFrame(cv._raf);
+  const ctx=cv.getContext('2d');
+  const dark=window.__currentTheme==='dark';
+  function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight}
+  resize();
+  window.addEventListener('resize',resize);
+  let mx=cv.width/2,my=cv.height/2;
+  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+  const lines=Array.from({length:12},(_,i)=>({
+    x:Math.random()*cv.width,y:Math.random()*cv.height,
+    vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4,
+    phase:Math.random()*Math.PI*2,amp:30+Math.random()*50
+  }));
+  function draw(t){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    const alpha=dark?0.04:0.03;
+    const stroke=dark?'220,215,205':'100,90,75';
+    lines.forEach(l=>{
+      const dx=mx-l.x,dy=my-l.y,dist=Math.sqrt(dx*dx+dy*dy);
+      l.x+=l.vx+(dist<300?dx*.0003:0);
+      l.y+=l.vy+(dist<300?dy*.0003:0);
+      if(l.x<-100)l.x=cv.width+100;
+      if(l.x>cv.width+100)l.x=-100;
+      if(l.y<-100)l.y=cv.height+100;
+      if(l.y>cv.height+100)l.y=-100;
+      ctx.beginPath();
+      ctx.moveTo(l.x,l.y);
+      for(let i=0;i<8;i++){
+        const px=l.x+Math.cos(l.phase+t*.0004+i*.8)*l.amp*(i*.15);
+        const py=l.y+Math.sin(l.phase+t*.0003+i*.7)*l.amp*(i*.15);
+        ctx.lineTo(px,py);
+      }
+      ctx.strokeStyle=`rgba(${stroke},${alpha})`;
+      ctx.lineWidth=1;
+      ctx.stroke();
+    });
+    cv._raf=requestAnimationFrame(draw);
+  }
+  cv._raf=requestAnimationFrame(draw);
+}
+
+/* ── Source link button ── */
+function SrcButton({link}){
+  return(
+    <a href={link.url} target="_blank" rel="noopener noreferrer"
+       className={'src-btn'+(link.cls?' '+link.cls:'')}>
+      <span>{link.icon}</span>{link.label}
+    </a>
+  );
+}
+
+/* ── Single knowledge card ── */
+function KnowledgeCard({card,accent,index}){
+  const[open,setOpen]=useState(false);
+  return(
+    <div className="card reveal" onClick={()=>setOpen(!open)}>
+      <div className="card-hdr">
+        <div className="card-title">{card.title}</div>
+        <div className="card-title-right">
+          {card.level&&<span className="lvl">{card.level}</span>}
+          {card.new&&<span className="lvl" style={{color:accent,borderColor:accent+'60'}}>NEW</span>}
+          <span className={'chevron'+(open?' open':'')}>&#x25BC;</span>
+        </div>
+      </div>
+      <div className="card-tags">
+        {card.tags.map(t=>(
+          <span key={t} className="tag">{t}</span>
+        ))}
+      </div>
+      <div className={'card-body'+(open?' open':'')}>
+        <div className="card-content">{card.content}</div>
+        {card.links&&card.links.length>0&&(
+          <div className="src-links">
+            {card.links.map((l,i)=><SrcButton key={i} link={l}/>)}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── Category section ── */
+function CategorySection({category}){
+  return(
+    <section id={category.id} className="cat-section">
+      <div className="section-eyebrow">Module {category.letter}</div>
+      <div className="cat-grid">
+        <div className="cat-sticky">
+          <div className="cat-icon">{category.icon}</div>
+          <div className="cat-letter">{category.letter}</div>
+          <div className="cat-title-text">{category.title}</div>
+          <div className="cat-desc-text">{category.desc}</div>
+        </div>
+        <div className="cards-grid">
+          {category.cards.map((card,i)=>(
+            <KnowledgeCard key={i} card={card} accent={category.accent} index={i}/>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── Hero section ── */
+function HeroSection(){
+  return(
+    <section id="hero" className="hero">
+      <div className="hero-eyebrow">Blackmagic Design</div>
+      <h1 className="hero-h1">DAVINCI<br/>RESOLVE</h1>
+      <div className="hero-tagline">Cinematic Learning Lab</div>
+      <div className="hero-rule"/>
+      <p className="hero-desc">从零基础到大师级 — 每张卡片都是精心编排的完整教程。涵盖剪辑、调色、音频、Fusion特效和AI智能工具，附带高清教程链接与自动采集练习素材。</p>
+    </section>
+  );
+}
+
+/* ── AI Pipeline section ── */
+function AIPipeline(){
+  const[active,setActive]=useState(null);
+  const nodes=[
+    {id:'hermes',num:'01',name:'Hermes',role:'Project Planner',desc:'任务规划与拆解：分析需求 → 分解为独立子任务 → 分配给最合适的执行引擎。'},
+    {id:'exec',num:'02',name:'Execution',role:'Parallel Workers',desc:'并行执行：Codex（快速原型）→ Claude（复杂逻辑）→ OpenCode（代码审查）。多引擎协同，最大化开发效率。'},
+    {id:'opus',num:'03',name:'Opus',role:'Quality Gate',desc:'最终审查：代码质量检查 → 安全审计 → 性能优化建议 → 代码规范对齐。确保输出达到生产级标准。'}
+  ];
+  const activeNode=nodes.find(n=>n.id===active);
+  return(
+    <section id="pipeline" className="pipeline-section">
+      <div className="section-eyebrow">AI Collaboration</div>
+      <div className="section-h2">AI-Driven Workflow</div>
+      <div className="pipeline-nodes">
+        {nodes.map(n=>(
+          <div key={n.id} className={'pnode'+(active===n.id?' active':'')}
+               onClick={()=>setActive(active===n.id?null:n.id)}>
+            <div className="pnode-num">{n.num}</div>
+            <div className="pnode-name">{n.name}</div>
+            <div className="pnode-role">{n.role}</div>
+          </div>
+        ))}
+      </div>
+      {activeNode&&(
+        <div className="pipeline-detail">
+          <div className="detail-name">{activeNode.name} — {activeNode.role}</div>
+          <div className="detail-desc">{activeNode.desc}</div>
+        </div>
+      )}
+      <div className="pipeline-visuals">
+        <div className="color-wheel"/>
+        <div className="node-tree-box">
+          <div className="nt-label">Node Tree</div>
+          {[['CC','Color Corrector','#2563EB'],['CST','Color Space','#16A34A'],['LUT','Look LUT','#9333EA'],['PRL','Parallel Mix','#0891B2'],['WND','Power Window','#DC2626']].map(([key,label,color])=>(
+            <div key={key} className="nrow">
+              <div className="ndot" style={{background:color}}/>
+              <span className="nlabel">{label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── Practice materials section ── */
+function PracticeMaterials(){
+  const[materials,setMaterials]=useState(null);
+  useEffect(()=>{
+    fetch('/api/materials').then(r=>r.json()).then(setMaterials).catch(()=>{});
+  },[]);
+  if(!materials) return <section id="practice" className="practice-section"><div className="section-eyebrow">Practice Zone</div><div className="section-h2">素材练习区 — 练学结合</div><p style={{color:'var(--ink-dim)',marginTop:16}}>Loading materials...</p></section>;
+  const tv=(materials.video||[]).length,tm=(materials.music||[]).length;
+  return(
+    <section id="practice" className="practice-section">
+      <div className="section-eyebrow">Practice Zone</div>
+      <div className="section-h2 practice-title">素材练习区 — 练学结合</div>
+      <p className="practice-desc">新海诚素材每日自动采集 · 下载后导入DaVinci练习 · 对照卡片教程实操<br/><span className="practice-sub-desc">{tv+tm}个素材 · 你的名字/天气之子/秒速五厘米/言叶之庭/铃芽之旅</span></p>
+      {tv>0&&(<>
+        <h3 className="section-subhead">视频素材 ({tv})</h3>
+        <div className="mats-grid">
+          {materials.video.map((v,i)=>(
+            <div key={i} className="mat-card">
+              <div className="mat-name" title={v.name}>{v.name}</div>
+              <div className="mat-meta">
+                <span className="mat-tag">{v.category}</span>
+                <span className="mat-tag">{v.size_mb.toFixed(0)}MB</span>
+                <span className="mat-tag mat-tag-lower">{v.ext}</span>
+              </div>
+              <div className="mat-actions">
+                <a className="mat-btn" href={v.path} target="_blank">View</a>
+                <a className="mat-btn" href={v.path} download>Download</a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </>)}
+      {tm>0&&(<>
+        <h3 className="section-subhead" style={{marginTop:48}}>音乐素材 ({tm})</h3>
+        <div className="mats-grid">
+          {materials.music.map((m,i)=>(
+            <div key={i} className="mat-card">
+              <div className="mat-name" title={m.name}>{m.name}</div>
+              <div className="mat-meta">
+                <span className="mat-tag">{m.category}</span>
+                <span className="mat-tag">{m.size_mb.toFixed(0)}MB</span>
+                <span className="mat-tag mat-tag-lower">{m.ext}</span>
+              </div>
+              <div className="mat-actions">
+                <a className="mat-btn" href={m.path} target="_blank">Listen</a>
+                <a className="mat-btn" href={m.path} download>Download</a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </>)}
+      <div className="wf-bar">
+        <span className="wf-label">Workflow</span>
+        <span className="wf-step">Media Scraper 每日采集</span><span className="wf-arr">→</span>
+        <span className="wf-step">DaVinci Lab 渲染卡片</span><span className="wf-arr">→</span>
+        <span className="wf-step">对照教程实操练习</span>
+      </div>
+    </section>
+  );
+}
+
+/* ── App ── */
+function App(){
+  const[theme,setTheme]=useState(()=>localStorage.getItem('davinci-theme-v2')||'light');
+  const[categories,setCategories]=useState(null);
+  const[searchOpen,setSearchOpen]=useState(false);
+  const[query,setQuery]=useState('');
+
+  useEffect(()=>{fetch('/api/cards').then(r=>r.json()).then(setCategories).catch(()=>{});},[]);
+
+  useEffect(()=>{
+    document.documentElement.setAttribute('data-theme',theme);
+    localStorage.setItem('davinci-theme-v2',theme);
+    window.__currentTheme=theme;
+    const t=document.getElementById('themeToggle');
+    if(t) t.innerHTML=theme==='dark'?'&#x2600;':'&#x1F319;';
+    initCanvas();
+  },[theme]);
+
+  const filtered=useMemo(()=>{
+    if(!query.trim()||!categories) return [];
+    const q=query.toLowerCase();
+    let r=[];
+    categories.forEach(cat=>{cat.cards.forEach(card=>{if(card.title.toLowerCase().includes(q)||card.content.toLowerCase().includes(q)||card.tags.some(t=>t.toLowerCase().includes(q))) r.push({...card,category:cat.title,catId:cat.id})})});
+    return r.slice(0,8);
+  },[query,categories]);
+
+  useEffect(()=>{
+    document.getElementById('themeToggle')?.addEventListener('click',()=>setTheme(t=>t==='dark'?'light':'dark'));
+    document.getElementById('searchToggle')?.addEventListener('click',()=>setSearchOpen(o=>!o));
+    const navLinks=document.querySelectorAll('.nav-link');
+    const h=()=>{let cur='hero';document.querySelectorAll('section[id]').forEach(s=>{if(window.scrollY>=s.offsetTop-80) cur=s.id});navLinks.forEach(b=>b.classList.toggle('active',b.dataset.target===cur))};
+    window.addEventListener('scroll',h,{passive:true});
+    navLinks.forEach(b=>b.addEventListener('click',()=>{document.getElementById(b.dataset.target)?.scrollIntoView({behavior:'smooth'});setSearchOpen(false)}));
+    return ()=>{window.removeEventListener('scroll',h)};
+  },[]);
+
+  useEffect(()=>{
+    const ob=new IntersectionObserver(e=>{e.forEach(n=>{if(n.isIntersecting) n.target.classList.add('visible')})},{threshold:.1});
+    setTimeout(()=>document.querySelectorAll('.reveal').forEach(el=>ob.observe(el)),200);
+    return ()=>ob.disconnect();
+  },[categories]);
+
+  if(!categories) return <div className="loading-block"><div className="loading-icon">⏳</div><p>Loading knowledge cards...</p></div>;
+
+  return(
+    <>
+      {searchOpen&&(
+        <div className="search-overlay">
+          <input className="search-input" placeholder="Search tutorials..." value={query}
+            onChange={e=>setQuery(e.target.value)} autoFocus/>
+          {filtered.length>0&&(
+            <div className="search-results">
+              {filtered.map((f,i)=>(
+                <div key={i} className="s-item" onClick={()=>{document.getElementById(f.catId)?.scrollIntoView({behavior:'smooth'});setSearchOpen(false);setQuery('')}}>
+                  <span className="s-title">{f.title}</span>
+                  <span className="s-cat">{f.category}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <HeroSection/>
+      {categories.map((cat,i)=><CategorySection key={cat.id} category={cat}/>)}
+      <AIPipeline/>
+      <PracticeMaterials/>
+      <footer className="footer">
+        <span className="footer-text">DaVinci Resolve Cinematic Learning Lab</span>
+        <span className="footer-count">{categories.reduce((s,c)=>s+c.cards.length,0)} tutorial cards · auto-updating</span>
+      </footer>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
